@@ -105,3 +105,5 @@ const checkWinner = () => {
 newGameBtn.addEventListener("click", resetGame);
 resetBtn.addEventListener("click", resetGame);
 // entry #4 - 2025-12-25
+
+// entry #8 - 2025-12-25
