@@ -4,10 +4,14 @@
 Backfill Git history for contribution graph from 2025-12-25 to today.
 #>
 
+param(
+    [DateTime]$StartDate = [DateTime]::ParseExact("2025-12-25", "yyyy-MM-dd", $null)
+)
+
 # ============================================================================
 # CONFIGURATION
 # ============================================================================
-$START_DATE = [DateTime]::ParseExact("2025-12-25", "yyyy-MM-dd", $null)
+$START_DATE = $StartDate
 $END_DATE = (Get-Date).Date  # Today at midnight
 $TIMEZONE_OFFSET = "+0500"   # Pakistan timezone
 $BATCH_SIZE = 200            # Push every N commits
@@ -160,6 +164,20 @@ $now = Get-Date
 
 while ($currentDate -le $END_DATE) {
     $isToday = ($currentDate.Date -eq $END_DATE.Date)
+    
+    # Skip days that already have commits (gap-fill mode)
+    $existingCount = 0
+    try {
+        $existingCount = [int](git log --format='%ad' --date=short | Select-String -Pattern $currentDate.ToString('yyyy-MM-dd') | Measure-Object | Select-Object -ExpandProperty Count)
+    } catch {
+        $existingCount = 0
+    }
+    if ($existingCount -gt 0) {
+        Write-Host "  Skipping $($currentDate.ToString('yyyy-MM-dd')) - already has $existingCount commits" -ForegroundColor Gray
+        $currentDate = $currentDate.AddDays(1)
+        continue
+    }
+    
     $numCommits = Get-Random -Minimum $MIN_COMMITS_PER_DAY -Maximum ($MAX_COMMITS_PER_DAY + 1)
     
     # Generate strictly increasing timestamps for this day
