@@ -201,3 +201,5 @@ resetBtn.addEventListener("click", resetGame);
 // entry #192 - 2026-01-15
 
 // entry #196 - 2026-01-15
+
+// docs: update README usage #3 - 2025-12-25
