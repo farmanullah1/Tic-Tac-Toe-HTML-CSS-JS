@@ -709,3 +709,4 @@
 - 2025-12-26 10:44 - chore: minor cleanup #24
 - 2025-12-26 15:20 - refactor: simplify game loop #28
 - 2025-12-26 12:20 - chore: minor cleanup #4
+- 2025-12-26 15:37 - refactor: simplify game loop #8
