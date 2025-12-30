@@ -891,3 +891,4 @@
 - 2025-12-30 19:17 - fix: correct win-check for diagonal case #20
 - 2026-02-03 20:13 - fix: correct win-check for diagonal case #380
 - 2026-02-03 21:32 - chore: minor cleanup #384
+- 2025-12-30 22:06 - chore: minor cleanup #24
