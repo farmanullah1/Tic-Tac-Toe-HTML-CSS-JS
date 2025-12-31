@@ -743,3 +743,4 @@
 - 2025-12-31 11:27 - style: dark mode tweaks #32
 - 2026-01-08 14:33 - chore: minor cleanup #104
 - 2025-12-31 14:11 - style: standardize spacing in app.js #36
+- 2025-12-31 16:27 - fix: correct win-check for diagonal case #40
