@@ -723,3 +723,5 @@ resetBtn.addEventListener("click", resetGame);
 // style: improve button hover states #527 - 2026-02-26
 
 // fix: prevent double-click on cells #531 - 2026-02-26
+
+// chore: remove unused CSS variables #19 - 2025-12-31
