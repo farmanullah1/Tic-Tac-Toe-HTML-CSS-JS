@@ -753,3 +753,4 @@
 - 2026-01-09 11:25 - fix: correct win-check for diagonal case #120
 - 2026-01-01 13:33 - style: standardize spacing in app.js #56
 - 2026-01-09 13:30 - chore: minor cleanup #124
+- 2026-01-01 18:10 - fix: correct win-check for diagonal case #60
