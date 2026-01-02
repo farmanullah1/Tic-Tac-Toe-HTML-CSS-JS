@@ -827,3 +827,4 @@
 - 2025-12-31 22:41 - chore: minor cleanup #44
 - 2026-01-01 19:36 - refactor: simplify game loop #48
 - 2026-01-22 09:37 - fix: correct win-check for diagonal case #260
+- 2026-01-02 09:51 - style: dark mode tweaks #52
