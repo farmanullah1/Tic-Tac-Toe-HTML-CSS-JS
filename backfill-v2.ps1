@@ -58,7 +58,11 @@ Write-Host ""
 # ============================================================================
 function Get-HolidayCalendar {
     return @(
-        # Pakistani Public Holidays (Fixed Dates)
+        # Pakistani Public Holidays 2025 (start date is 2025-12-25)
+        [DateTime]::ParseExact("2025-12-25", "yyyy-MM-dd", $null),   # Quaid-e-Azam Day / Christmas 2025
+        [DateTime]::ParseExact("2025-12-26", "yyyy-MM-dd", $null),   # Day after Christmas 2025
+        
+        # Pakistani Public Holidays 2026 (Fixed Dates)
         [DateTime]::ParseExact("2026-02-05", "yyyy-MM-dd", $null),   # Kashmir Day
         [DateTime]::ParseExact("2026-03-23", "yyyy-MM-dd", $null),   # Pakistan Day
         [DateTime]::ParseExact("2026-05-01", "yyyy-MM-dd", $null),   # Labour Day
@@ -68,14 +72,14 @@ function Get-HolidayCalendar {
         [DateTime]::ParseExact("2026-12-25", "yyyy-MM-dd", $null),   # Quaid-e-Azam Day / Christmas
         [DateTime]::ParseExact("2026-12-26", "yyyy-MM-dd", $null),   # Day after Christmas
         
-        # Muslim Religious Holidays
+        # Muslim Religious Holidays 2026
         [DateTime]::ParseExact("2026-03-20", "yyyy-MM-dd", $null),   # Eid-ul-Fitr
         [DateTime]::ParseExact("2026-03-21", "yyyy-MM-dd", $null),   # Eid-ul-Fitr
         [DateTime]::ParseExact("2026-03-22", "yyyy-MM-dd", $null),   # Eid-ul-Fitr
         [DateTime]::ParseExact("2026-03-23", "yyyy-MM-dd", $null),   # Eid-ul-Fitr (already listed above)
         [DateTime]::ParseExact("2026-05-27", "yyyy-MM-dd", $null),   # Eid-ul-Azha
         [DateTime]::ParseExact("2026-05-28", "yyyy-MM-dd", $null),   # Eid-ul-Azha (already listed)
-        [DateTime]::ParseExact("2026-05-29", "yyyy-MM-dd", $null),   # Eid-ul-Azha (already listed)
+        [DateTime]::ParseExact("2026-05-29", "yyyy-MM-dd", $null),   # Eid-ul-Azha
         [DateTime]::ParseExact("2026-06-24", "yyyy-MM-dd", $null),   # Ashura
         [DateTime]::ParseExact("2026-06-25", "yyyy-MM-dd", $null),   # Ashura
         [DateTime]::ParseExact("2026-08-25", "yyyy-MM-dd", $null)    # Eid Milad-un-Nabi
