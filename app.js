@@ -151,3 +151,5 @@ resetBtn.addEventListener("click", resetGame);
 // entry #92 - 2026-01-05
 
 // entry #96 - 2026-01-05
+
+// entry #100 - 2026-01-05
