@@ -473,3 +473,5 @@ resetBtn.addEventListener("click", resetGame);
 // chore: remove unused CSS variables #279 - 2026-01-22
 
 // fix: resolve tie detection bug #75 - 2026-01-05
+
+// chore: remove unused CSS variables #79 - 2026-01-05
