@@ -42,3 +42,5 @@
 [2026-12-02 16:35:52] Committed 3000: 2025-12-29 20:17 - refactor: use const for board size
 [2026-12-02 16:35:52] Pushing batch 13
 [2026-12-02 16:35:55] SUCCESS: Push batch 13
+[2026-12-02 16:35:55] Committed 3000: 2025-12-29 20:57 - test: add win condition tests
+[2026-12-02 16:35:55] Pushing batch 14
