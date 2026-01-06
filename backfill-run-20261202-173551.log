@@ -394,3 +394,6 @@
 [2026-12-02 17:45:45] SUCCESS: Push batch 130
 [2026-12-02 17:45:46] Committed 3062: 2026-01-06 19:19 - fix: prevent double-click on cells
 [2026-12-02 17:45:46] Pushing batch 131
+[2026-12-02 17:45:49] Committed 3062: 2026-01-06 19:26 - style: dark mode tweaks
+[2026-12-02 17:45:49] Pushing batch 132
+[2026-12-02 17:45:52] SUCCESS: Push batch 132
