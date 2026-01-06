@@ -1305,3 +1305,4 @@
 - 2026-01-06 15:11 - chore: minor cleanup #84
 - 2026-01-06 17:03 - refactor: simplify game loop #88
 - 2026-04-30 20:56 - style: dark mode tweaks #1192
+- 2026-01-06 17:49 - style: dark mode tweaks #92
