@@ -1,16 +1,13 @@
 #!/usr/bin/env pwsh
 <#
 .SYNOPSIS
-Enhanced Git History Backfill for GitHub Contribution Graph
-Generates backdated commits on weekdays (Mon-Fri) with holiday exclusions,
-weighted commit distribution, and resumable state tracking.
-
-Author: Git Automation Specialist
-Repo: https://github.com/farmanullah1/Tic-Tac-Toe-HTML-CSS-JS
+    Enhanced Git history backfill for contribution graph.
+    Creates commits on weekdays only (Mon-Fri), excluding Pakistani holidays
+    and Muslim religious holidays. Uses triangular distribution for commit counts.
 #>
 
 # ============================================================================
-# CONFIGURATION BLOCK - EDIT THESE VALUES
+# CONFIGURATION BLOCK
 # ============================================================================
 $REPO_URL           = "https://github.com/farmanullah1/Tic-Tac-Toe-HTML-CSS-JS"
 $BRANCH             = "main"
@@ -20,239 +17,250 @@ $GIT_USER_NAME      = "farmanullah1"
 $GIT_USER_EMAIL     = "177723845+farmanullah1@users.noreply.github.com"
 $MIN_COMMITS        = 1
 $MAX_COMMITS        = 30
-$DIST_MODE          = 15              # Triangular distribution mode (peak)
+$DIST_MODE          = 15              # Triangular distribution mode
 $WORK_HOURS_START   = 9               # 09:00
 $WORK_HOURS_END     = 22              # 22:00
 $BATCH_SIZE         = 100             # Push every N commits
-$SPARSE_MODE        = $true           # Skip ~12% of weekdays randomly
+$SPARSE_MODE        = $true           # Skip ~12% of weekdays
 $SPARSE_PROB        = 0.12            # 12% skip probability
-$TOTAL_CAP          = 3500            # Hard cap on total NEW commits
-$DRY_RUN            = $false          # Set $true to preview only
+$TOTAL_CAP          = 3500            # Hard stop on total commits
+$DRY_RUN            = $false          # Set to $true for preview only
 $STATE_FILE         = ".backfill-state.json"
 $ACTIVITY_LOG       = "activity-log.md"
-$LOG_FILE           = "backfill-v2-$(Get-Date -Format 'yyyyMMdd-HHmmss').log"
+$LOG_FILE           = "backfill-run-$(Get-Date -Format 'yyyyMMdd-HHmmss').log"
+
+# ============================================================================
+# GIT IDENTITY CONFIGURATION (CRITICAL)
+# ============================================================================
+Write-Host "Configuring Git identity..." -ForegroundColor Cyan
+git config user.name $GIT_USER_NAME
+git config user.email $GIT_USER_EMAIL
+
+Write-Host ""
+Write-Host "==========================================" -ForegroundColor Cyan
+Write-Host "Git History Backfill Script v2" -ForegroundColor Cyan
+Write-Host "==========================================" -ForegroundColor Cyan
+Write-Host "Date range: $START_DATE_STR to $(Get-Date -Format 'yyyy-MM-dd')" -ForegroundColor White
+Write-Host "Timezone: $TIMEZONE_OFFSET (Pakistan Standard Time)" -ForegroundColor White
+Write-Host "Author email: $GIT_USER_EMAIL" -ForegroundColor Yellow
+Write-Host "Branch: $BRANCH" -ForegroundColor White
+Write-Host "Mode: Weekdays only (Mon-Fri), holidays excluded" -ForegroundColor White
+Write-Host "Commit range: $MIN_COMMITS-$MAX_COMMITS/day (triangular, mode=$DIST_MODE)" -ForegroundColor White
+Write-Host "Batch size: $BATCH_SIZE commits" -ForegroundColor White
+Write-Host "Total cap: $TOTAL_CAP commits" -ForegroundColor White
+Write-Host "Sparse mode: $(if ($SPARSE_MODE) { 'Enabled (12% skip)' } else { 'Disabled' })" -ForegroundColor White
+Write-Host "Dry run: $(if ($DRY_RUN) { 'YES - will not execute' } else { 'NO - will execute' })" -ForegroundColor $(if ($DRY_RUN) { 'Yellow' } else { 'Green' })
+Write-Host "Log file: $LOG_FILE" -ForegroundColor Gray
+Write-Host ""
+
+# ============================================================================
+# HOLIDAY CALENDAR
+# ============================================================================
+function Get-HolidayCalendar {
+    return @(
+        # Pakistani Public Holidays (Fixed Dates)
+        [DateTime]::ParseExact("2026-02-05", "yyyy-MM-dd", $null),   # Kashmir Day
+        [DateTime]::ParseExact("2026-03-23", "yyyy-MM-dd", $null),   # Pakistan Day
+        [DateTime]::ParseExact("2026-05-01", "yyyy-MM-dd", $null),   # Labour Day
+        [DateTime]::ParseExact("2026-05-28", "yyyy-MM-dd", $null),   # Youm-e-Takbeer
+        [DateTime]::ParseExact("2026-08-14", "yyyy-MM-dd", $null),   # Independence Day
+        [DateTime]::ParseExact("2026-11-09", "yyyy-MM-dd", $null),   # Allama Iqbal Day
+        [DateTime]::ParseExact("2026-12-25", "yyyy-MM-dd", $null),   # Quaid-e-Azam Day / Christmas
+        [DateTime]::ParseExact("2026-12-26", "yyyy-MM-dd", $null),   # Day after Christmas
+        
+        # Muslim Religious Holidays
+        [DateTime]::ParseExact("2026-03-20", "yyyy-MM-dd", $null),   # Eid-ul-Fitr
+        [DateTime]::ParseExact("2026-03-21", "yyyy-MM-dd", $null),   # Eid-ul-Fitr
+        [DateTime]::ParseExact("2026-03-22", "yyyy-MM-dd", $null),   # Eid-ul-Fitr
+        [DateTime]::ParseExact("2026-03-23", "yyyy-MM-dd", $null),   # Eid-ul-Fitr (already listed above)
+        [DateTime]::ParseExact("2026-05-27", "yyyy-MM-dd", $null),   # Eid-ul-Azha
+        [DateTime]::ParseExact("2026-05-28", "yyyy-MM-dd", $null),   # Eid-ul-Azha (already listed)
+        [DateTime]::ParseExact("2026-05-29", "yyyy-MM-dd", $null),   # Eid-ul-Azha (already listed)
+        [DateTime]::ParseExact("2026-06-24", "yyyy-MM-dd", $null),   # Ashura
+        [DateTime]::ParseExact("2026-06-25", "yyyy-MM-dd", $null),   # Ashura
+        [DateTime]::ParseExact("2026-08-25", "yyyy-MM-dd", $null)    # Eid Milad-un-Nabi
+    )
+}
+
+$HOLIDAYS = Get-HolidayCalendar
+
+# ============================================================================
+# HELPER FUNCTIONS
 # ============================================================================
 
-# --------------------------------------------------------------------------
-# HOLIDAY CALENDAR 2026 - Pakistani Public Holidays + Muslim Religious Holidays
-# --------------------------------------------------------------------------
-$HOLIDAYS_2026 = @(
-    # Pakistani Public Holidays (Fixed)
-    "2026-02-05",  # Kashmir Day
-    "2026-03-23",  # Pakistan Day
-    "2026-05-01",  # Labour Day
-    "2026-05-28",  # Youm-e-Takbeer
-    "2026-08-14",  # Independence Day
-    "2026-11-09",  # Allama Iqbal Day
-    "2026-12-25",  # Quaid-e-Azam Day / Christmas
-    "2026-12-26",  # Day after Christmas
-
-    # Muslim Religious Holidays 2026 (Eid dates only - Ramadan month NOT skipped per user choice)
-    "2026-03-20",  # Eid-ul-Fitr (start)
-    "2026-03-21",  # Eid-ul-Fitr
-    "2026-03-22",  # Eid-ul-Fitr
-    "2026-03-23",  # Eid-ul-Fitr (also Pakistan Day - duplicate handled)
-    "2026-05-27",  # Eid-ul-Azha
-    "2026-05-28",  # Eid-ul-Azha (also Youm-e-Takbeer - duplicate handled)
-    "2026-05-29",  # Eid-ul-Azha
-    "2026-06-24",  # Ashura (9th Muharram)
-    "2026-06-25",  # Ashura (10th Muharram)
-    "2026-08-25"   # Eid Milad-un-Nabi
-) | ForEach-Object { [DateTime]::ParseExact($_, "yyyy-MM-dd", $null) }
-
-# --------------------------------------------------------------------------
-# PROJECT-SPECIFIC COMMIT MESSAGES (Tic-Tac-Toe Game)
-# --------------------------------------------------------------------------
-$COMMIT_MESSAGES = @(
-    "fix: correct win-check for diagonal case",
-    "style: adjust board grid gap",
-    "refactor: extract checkWinner() helper",
-    "docs: update README usage",
-    "chore: minor cleanup",
-    "feat: add keyboard navigation",
-    "fix: handle draw detection edge case",
-    "style: improve button hover states",
-    "refactor: simplify game loop",
-    "docs: add contribution guidelines",
-    "chore: update dependencies",
-    "fix: prevent double-click on cells",
-    "style: dark mode tweaks",
-    "refactor: use const for board size",
-    "test: add win condition tests",
-    "fix: reset button state on new game",
-    "style: tweak X/O color contrast",
-    "refactor: merge duplicate reset logic",
-    "docs: clarify win conditions in README",
-    "chore: remove console.log statements",
-    "fix: handle rapid click during animation",
-    "style: improve mobile touch targets",
-    "refactor: extract cell component",
-    "docs: add game rules section",
-    "chore: format code with prettier",
-    "fix: announce winner via aria-live",
-    "style: center board on viewport",
-    "refactor: use CSS custom properties",
-    "test: add draw scenario test"
-)
-
-# Files to modify (rotate for variety)
-$TARGET_FILES = @($ACTIVITY_LOG, "styles.css", "index.html", "app.js")
-
-# --------------------------------------------------------------------------
-# GLOBAL STATE
-# --------------------------------------------------------------------------
-$script:rnd = New-Object System.Random
-$script:usedTimestamps = @()
-$script:globalCounter = 0
-$script:totalNewCommits = 0
-$script:pushCount = 0
-$script:failedPushes = 0
-$script:startTime = Get-Date
-
-# --------------------------------------------------------------------------
-# LOGGING
-# --------------------------------------------------------------------------
-function Write-Log {
-    param([string]$Message, [string]$Level = "INFO")
-    $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
-    $line = "[$timestamp] [$Level] $Message"
-    Add-Content -Path $LOG_FILE -Value $line -Encoding UTF8
-    Write-Host $line
-}
-
-# --------------------------------------------------------------------------
-# STATE MANAGEMENT (for resumability)
-# --------------------------------------------------------------------------
-function Load-State {
-    if (Test-Path $STATE_FILE) {
-        $json = Get-Content $STATE_FILE -Raw -Encoding UTF8
-        $state = $json | ConvertFrom-Json
-        Write-Log "Resuming from state: $($state.completed_dates.Count) dates completed, $($state.total_commits_created) commits created"
-        return $state
-    }
-    return @{
-        completed_dates      = @()
-        last_commit_hash     = ""
-        total_commits_created = 0
-        start_time           = (Get-Date).ToString("o")
-    }
-}
-
-function Save-State {
-    param($state)
-    $state.last_commit_hash = (git rev-parse HEAD).Trim()
-    $json = $state | ConvertTo-Json -Depth 5
-    Set-Content -Path $STATE_FILE -Value $json -Encoding UTF8
-}
-
-# --------------------------------------------------------------------------
-# HELPER FUNCTIONS
-# --------------------------------------------------------------------------
-function Is-Holiday {
+function Test-IsHoliday {
     param([DateTime]$Date)
     $dateOnly = $Date.Date
-    return $HOLIDAYS_2026.Contains($dateOnly)
+    foreach ($holiday in $HOLIDAYS) {
+        if ($holiday.Date -eq $dateOnly) {
+            return $true
+        }
+    }
+    return $false
 }
 
-function Is-Weekend {
+function Test-IsWeekend {
     param([DateTime]$Date)
-    $dow = [int]$Date.DayOfWeek  # 0=Sun, 6=Sat
-    return ($dow -eq 0 -or $dow -eq 6)
+    $dayOfWeek = $Date.DayOfWeek
+    return ($dayOfWeek -eq [DayOfWeek]::Saturday -or $dayOfWeek -eq [DayOfWeek]::Sunday)
 }
 
-function Is-WorkDay {
-    param([DateTime]$Date, [hashtable]$State)
-    $dateStr = $Date.ToString("yyyy-MM-dd")
-    if ($State.completed_dates -contains $dateStr) { return $false }
-    if (Is-Weekend $Date) { return $false }
-    if (Is-Holiday $Date) { return $false }
-    if ($SPARSE_MODE -and ($script:rnd.NextDouble() -lt $SPARSE_PROB)) { return $false }
+function Test-IsWorkDay {
+    param(
+        [DateTime]$Date,
+        [bool]$SkipSparse = $false
+    )
+    # Skip weekends
+    if (Test-IsWeekend -Date $Date) {
+        return $false
+    }
+    
+    # Skip holidays
+    if (Test-IsHoliday -Date $Date) {
+        return $false
+    }
+    
+    # Skip sparse probability
+    if ($SPARSE_MODE -and -not $SkipSparse) {
+        $random = Get-Random -Minimum 0 -Maximum 1000
+        if ($random -lt ($SPARSE_PROB * 1000)) {
+            return $false
+        }
+    }
+    
     return $true
 }
 
 function Get-TriangularRandom {
-    param([int]$Min, [int]$Max, [int]$Mode)
-    # Triangular distribution using inverse transform sampling
-    $u = $script:rnd.NextDouble()
+    param(
+        [int]$Min,
+        [int]$Max,
+        [int]$Mode
+    )
+    # Triangular distribution using .NET Random
+    $random = New-Object System.Random
+    $u = $random.NextDouble()
     $c = ($Mode - $Min) / ($Max - $Min)
-    if ($u -lt $c) {
-        return [int][math]::Floor($Min + [math]::Sqrt($u * ($Max - $Min) * ($Mode - $Min)))
+    
+    if ($u < $c) {
+        $result = $Min + [Math]::Sqrt($u * ($Max - $Min) * ($Mode - $Min))
     } else {
-        return [int][math]::Floor($Max - [math]::Sqrt((1 - $u) * ($Max - $Min) * ($Max - $Mode)))
+        $result = $Max - [Math]::Sqrt((1 - $u) * ($Max - $Min) * ($Max - $Mode))
     }
+    
+    return [int]::Parse([Math]::Max($Min, [Math]::Min($Max, [Math]::Round($result))))
 }
 
-function Get-RandomTimeInRange {
-    param([DateTime]$Date, [int]$MinHour, [int]$MaxHour)
-    $attempts = 0
-    do {
-        $hour = $script:rnd.Next($MinHour, $MaxHour + 1)
-        $minute = $script:rnd.Next(0, 60)
-        $second = $script:rnd.Next(0, 60)
-        $candidate = $Date.Date.AddHours($hour).AddMinutes($minute).AddSeconds($second)
-        $attempts++
-        if ($attempts -gt 5000) { throw "Too many attempts for unique timestamp" }
-    } while ($script:usedTimestamps -contains $candidate)
-    $script:usedTimestamps += $candidate
-    return $candidate
+function Generate-Timestamps {
+    param(
+        [DateTime]$Date,
+        [int]$Count,
+        [DateTime[]]$UsedTimestamps,
+        [DateTime]$Now
+    )
+    $timestamps = @()
+    $maxAttempts = 1000
+    
+    for ($i = 0; $i -lt $Count; $i++) {
+        $attempts = 0
+        $found = $false
+        
+        while (-not $found -and $attempts -lt $maxAttempts) {
+            $hour = Get-Random -Minimum $WORK_HOURS_START -Maximum ($WORK_HOURS_END + 1)
+            $minute = Get-Random -Minimum 0 -Maximum 60
+            $second = Get-Random -Minimum 0 -Maximum 60
+            
+            $candidate = $Date.Date.AddHours($hour).AddMinutes($minute).AddSeconds($second)
+            
+            # Check if candidate is in used timestamps
+            $duplicate = $false
+            foreach ($used in $UsedTimestamps) {
+                if ($used -eq $candidate) {
+                    $duplicate = $true
+                    break
+                }
+            }
+            
+            # Check if candidate is after current time (for today)
+            $isToday = $Date.Date -eq $Now.Date
+            if ($isToday -and $candidate -gt $Now) {
+                $duplicate = $true
+            }
+            
+            if (-not $duplicate) {
+                $timestamps += $candidate
+                $found = $true
+            }
+            
+            $attempts++
+        }
+        
+        if (-not $found) {
+            throw "Could not generate unique timestamp for $Date after $maxAttempts attempts"
+        }
+    }
+    
+    # Sort timestamps within the day (strictly increasing)
+    return $timestamps | Sort-Object
 }
 
 function Format-GitDate {
     param([DateTime]$DateTime)
-    # Format: 2026-03-14T14:22:00+05:00
     return $DateTime.ToString("yyyy-MM-ddTHH:mm:ss") + $TIMEZONE_OFFSET
 }
 
-function Write-ActivityEntry {
-    param([int]$Counter, [DateTime]$CommitDate, [string]$File)
-    $entry = "- {0:yyyy-MM-dd HH:mm} - entry #{1}" -f $CommitDate, $Counter
+function Write-ActivityLogEntry {
+    param(
+        [int]$Counter,
+        [DateTime]$CommitDate,
+        [string]$File,
+        [string]$MessagePrefix
+    )
     $repoRoot = (git rev-parse --show-toplevel).Trim()
-    $filePath = Join-Path $repoRoot $File
+    $entry = "- {0:yyyy-MM-dd HH:mm} - $MessagePrefix #{1}" -f $CommitDate, $Counter
     
     if ($File -eq $ACTIVITY_LOG) {
-        Add-Content -Path $filePath -Value $entry -Encoding UTF8
-    }
-    elseif ($File -eq "styles.css") {
-        $comment = "/* entry #{0} - {1:yyyy-MM-dd} */" -f $Counter, $CommitDate
-        Add-Content -Path $filePath -Value "`n$comment" -Encoding UTF8
-    }
-    elseif ($File -eq "index.html") {
-        $comment = "<!-- entry #{0} - {1:yyyy-MM-dd} -->" -f $Counter, $CommitDate
-        Add-Content -Path $filePath -Value "`n$comment" -Encoding UTF8
-    }
-    elseif ($File -eq "app.js") {
-        $comment = "// entry #{0} - {1:yyyy-MM-dd}" -f $Counter, $CommitDate
-        Add-Content -Path $filePath -Value "`n$comment" -Encoding UTF8
+        Add-Content -Path (Join-Path $repoRoot $ACTIVITY_LOG) -Value $entry -Encoding UTF8
+    } elseif ($File -eq "styles.css") {
+        $comment = "/* $MessagePrefix #{0} - {1:yyyy-MM-dd} */" -f $Counter, $CommitDate
+        Add-Content -Path (Join-Path $repoRoot "styles.css") -Value "`n$comment" -Encoding UTF8
+    } elseif ($File -eq "index.html") {
+        $comment = "<!-- $MessagePrefix #{0} - {1:yyyy-MM-dd} -->" -f $Counter, $CommitDate
+        Add-Content -Path (Join-Path $repoRoot "index.html") -Value "`n$comment" -Encoding UTF8
+    } elseif ($File -eq "app.js") {
+        $comment = "// $MessagePrefix #{0} - {1:yyyy-MM-dd}" -f $Counter, $CommitDate
+        Add-Content -Path (Join-Path $repoRoot "app.js") -Value "`n$comment" -Encoding UTF8
     }
 }
 
-function Invoke-GitCommit {
-    param([string]$Message, [string]$GitDate)
+function Invoke-Commit {
+    param(
+        [string]$Message,
+        [string]$GitDate
+    )
     $env:GIT_AUTHOR_DATE = $GitDate
     $env:GIT_COMMITTER_DATE = $GitDate
-    $null = git add -A
-    $result = git commit -m $Message 2>&1
-    $exitCode = $LASTEXITCODE
+    git add -A
+    git commit -m $Message
+    # Clear env vars
     Remove-Item Env:GIT_AUTHOR_DATE -ErrorAction SilentlyContinue
     Remove-Item Env:GIT_COMMITTER_DATE -ErrorAction SilentlyContinue
-    if ($exitCode -ne 0) { throw "Commit failed: $result" }
-    return $result
 }
 
-function Invoke-GitPush {
+function Invoke-Push {
     param([int]$RetryCount = 3)
     for ($i = 0; $i -lt $RetryCount; $i++) {
         $result = git push origin $BRANCH 2>&1
         if ($LASTEXITCODE -eq 0) {
-            Write-Log "  Push successful" "SUCCESS"
+            Write-Host "  Push successful" -ForegroundColor Green
             return $true
         }
-        Write-Log "  Push failed (attempt $($i+1)/$RetryCount): $result" "WARN"
+        Write-Warning "Push failed (attempt $($i+1)/$RetryCount): $result"
         if ($i -lt $RetryCount - 1) {
-            Write-Log "  Retrying with pull --rebase..." "INFO"
-            $rebaseResult = git pull --rebase origin $BRANCH 2>&1
+            Write-Host "  Retrying with pull --rebase..." -ForegroundColor Yellow
+            git pull --rebase origin $BRANCH 2>&1
             if ($LASTEXITCODE -ne 0) {
-                Write-Log "  Rebase failed: $rebaseResult" "ERROR"
+                Write-Error "Rebase failed"
                 return $false
             }
         }
@@ -260,318 +268,400 @@ function Invoke-GitPush {
     return $false
 }
 
-function Create-BackupTag {
-    $tagName = "backup-{0}" -f (Get-Date -Format "yyyyMMdd-HHmmss")
-    $result = git tag $tagName 2>&1
-    if ($LASTEXITCODE -eq 0) {
-        Write-Log "Created backup tag: $tagName" "SUCCESS"
-    } else {
-        Write-Log "Backup tag creation failed: $result" "WARN"
-    }
+function Create-Backup-Tag {
+    $timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
+    $tagName = "backup-$timestamp"
+    git tag $tagName HEAD
+    Write-Host "Created backup tag: $tagName" -ForegroundColor Green
     return $tagName
 }
 
-# --------------------------------------------------------------------------
-# MAIN EXECUTION
-# --------------------------------------------------------------------------
-
-# Initialize logging
-Set-Content -Path $LOG_FILE -Value "" -Encoding UTF8
-Write-Log "=========================================="
-Write-Log "Git History Backfill v2 - Enhanced"
-Write-Log "=========================================="
-Write-Log "Repo: $REPO_URL"
-Write-Log "Branch: $BRANCH"
-Write-Log "Date range: $START_DATE_STR to today"
-Write-Log "Timezone: $TIMEZONE_OFFSET"
-Write-Log "Work days: Mon-Fri (weekends skipped)"
-Write-Log "Holidays: $($HOLIDAYS_2026.Count) dates excluded"
-Write-Log "Sparse mode: $SPARSE_MODE (prob=$SPARSE_PROB)"
-Write-Log "Commit range: $MIN_COMMITS-$MAX_COMMITS/day (triangular, mode=$DIST_MODE)"
-Write-Log "Total cap: $TOTAL_CAP new commits"
-Write-Log "Batch size: $BATCH_SIZE"
-Write-Log "Git identity: $GIT_USER_NAME <$GIT_USER_EMAIL>"
-Write-Log "Dry run: $DRY_RUN"
-Write-Log ""
-
-# Verify git identity matches
-$currentEmail = git config user.email
-$currentName = git config user.name
-if ($currentEmail -ne $GIT_USER_EMAIL -or $currentName -ne $GIT_USER_NAME) {
-    Write-Log "CONFIGURING GIT IDENTITY..." "WARN"
-    git config user.name $GIT_USER_NAME
-    git config user.email $GIT_USER_EMAIL
-    Write-Log "Set user.name = $GIT_USER_NAME"
-    Write-Log "Set user.email = $GIT_USER_EMAIL"
-} else {
-    Write-Log "Git identity already configured correctly" "INFO"
-}
-Write-Log ""
-
-# Validate date range
-$START_DATE = [DateTime]::ParseExact($START_DATE_STR, "yyyy-MM-dd", $null)
-$END_DATE = (Get-Date).Date
-if ($START_DATE -gt $END_DATE) {
-    Write-Log "START_DATE is after END_DATE. Aborting." "ERROR"
-    exit 1
+function Load-State {
+    if (Test-Path $STATE_FILE) {
+        $content = Get-Content $STATE_FILE -Raw
+        if ($content -and $content.Trim()) {
+            return ConvertFrom-Json $content
+        }
+    }
+    return @{ CompletedDates = @(); TotalCommits = 0; LastCounter = 0 }
 }
 
-# Ensure activity log exists
-$repoRoot = (git rev-parse --show-toplevel).Trim()
-$logPath = Join-Path $repoRoot $ACTIVITY_LOG
-if (-not (Test-Path $logPath)) {
-    Set-Content -Path $logPath -Value "# Activity Log`n`n" -Encoding UTF8
-    Write-Log "Created $ACTIVITY_LOG" "INFO"
+function Save-State {
+    param([object]$State)
+    $stateJson = $State | ConvertTo-Json -Depth 10
+    Set-Content -Path $STATE_FILE -Value $stateJson -Encoding UTF8
 }
 
-# Load state
+function Write-Log {
+    param([string]$Message)
+    $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+    $logLine = "[$timestamp] $Message"
+    Write-Host $Message
+    Add-Content -Path $LOG_FILE -Value $logLine -Encoding UTF8
+}
+
+# ============================================================================
+# PHASE 1: GENERATE COMMIT PLAN
+# ============================================================================
+
+Write-Host "==================================================" -ForegroundColor Yellow
+Write-Host "PHASE 1: Generating commit plan..." -ForegroundColor Yellow
+Write-Host "==================================================" -ForegroundColor Yellow
+Write-Host ""
+
+$startDate = [DateTime]::ParseExact($START_DATE_STR, "yyyy-MM-dd", $null)
+$endDate = (Get-Date).Date
+$today = Get-Date
 $state = Load-State
 
-# Create backup tag (only on fresh run)
-if ($state.total_commits_created -eq 0) {
-    Create-BackupTag | Out-Null
+# For dry-run, just show the plan
+if ($DRY_RUN) {
+    Write-Host "DRY RUN MODE - No commits will be created" -ForegroundColor Magenta
+    Write-Host ""
+    
+    $planSummary = @()
+    $currentDate = $startDate
+    $totalPlanned = 0
+    $skippedCount = 0
+    
+    while ($currentDate -le $endDate) {
+        $dateStr = $currentDate.ToString("yyyy-MM-dd")
+        
+        if (Test-IsWorkDay -Date $currentDate) {
+            $numCommits = Get-TriangularRandom -Min $MIN_COMMITS -Max $MAX_COMMITS -Mode $DIST_MODE
+            $planSummary += [PSCustomObject]@{ Date = $dateStr; Commits = $numCommits }
+            $totalPlanned += $numCommits
+        } else {
+            $skippedCount++
+        }
+        
+        $currentDate = $currentDate.AddDays(1)
+    }
+    
+    Write-Host "Schedule Summary:" -ForegroundColor Cyan
+    Write-Host "  Total days in range: $($endDate - $startDate).Days + 1" -ForegroundColor White
+    Write-Host "  Workdays (Mon-Fri, non-holiday): $($planSummary.Count)" -ForegroundColor Green
+    Write-Host "  Skipped days (weekends + holidays): $skippedCount" -ForegroundColor Gray
+    Write-Host "  Planned commits: $totalPlanned" -ForegroundColor Yellow
+    Write-Host "  Average per workday: $([math]::Round($totalPlanned / $planSummary.Count, 1))" -ForegroundColor White
+    Write-Host ""
+    
+    if ($planSummary.Count -gt 0) {
+        Write-Host "First 10 workdays:" -ForegroundColor Cyan
+        $planSummary | Select-Object -First 10 | Format-Table -AutoSize
+        Write-Host ""
+        Write-Host "Last 10 workdays:" -ForegroundColor Cyan
+        $planSummary | Select-Object -Last 10 | Format-Table -AutoSize
+    }
+    
+    Write-Host ""
+    Write-Host "==================================================" -ForegroundColor Yellow
+    Write-Host "DRY RUN COMPLETE - No changes made" -ForegroundColor Yellow
+    Write-Host "==================================================" -ForegroundColor Yellow
+    exit 0
 }
 
-# --------------------------------------------------------------------------
-# PHASE 1: GENERATE COMMIT PLAN
-# --------------------------------------------------------------------------
-Write-Log "Phase 1: Generating commit plan..." "INFO"
+# Real execution mode
+Write-Host "Starting in 3 seconds... (Ctrl+C to cancel)" -ForegroundColor Yellow
+Start-Sleep -Seconds 3
 
+Write-Log "=== BACKFILL STARTED ==="
+Write-Log "Date range: $($startDate.ToString('yyyy-MM-dd')) to $($endDate.ToString('yyyy-MM-dd'))"
+Write-Log "Author email: $GIT_USER_EMAIL"
+Write-Log "Mode: Weekdays only, holidays excluded, sparse=$SPARSE_MODE"
+
+# Create backup tag
+$backupTag = Create-Backup-Tag
+Write-Log "Backup tag created: $backupTag"
+
+# Initialize counters
 $commitPlan = @()
-$currentDate = $START_DATE
-$now = Get-Date
+$usedTimestamps = @()
+$globalCounter = $state.LastCounter
+$totalNewCommits = 0
+$pushCount = 0
+$commitCount = 0
+$failedPushes = 0
+$skippedDays = 0
+$processedDays = 0
 
-while ($currentDate -le $END_DATE) {
-    # Check total cap
-    if ($script:totalNewCommits -ge $TOTAL_CAP) {
-        Write-Log "Total commit cap ($TOTAL_CAP) reached. Stopping plan generation." "WARN"
-        break
-    }
+Write-Host ""
+Write-Host "==================================================" -ForegroundColor Cyan
+Write-Host "PHASE 2: Executing commits..." -ForegroundColor Cyan
+Write-Host "==================================================" -ForegroundColor Cyan
+Write-Host ""
 
+$currentDate = $startDate
+$cumulativeCommits = $state.TotalCommits
+
+while ($currentDate -le $endDate -and $cumulativeCommits -lt $TOTAL_CAP) {
     $dateStr = $currentDate.ToString("yyyy-MM-dd")
+    $isToday = ($currentDate.Date -eq $today.Date)
     
-    # Check if this is a work day
-    if (-not (Is-WorkDay $currentDate $state)) {
-        $reason = if (Is-Weekend $currentDate) { "weekend" }
-                  elseif (Is-Holiday $currentDate) { "holiday" }
-                  elseif ($state.completed_dates -contains $dateStr) { "already done" }
-                  else { "sparse skip" }
-        Write-Log "  Skipping $dateStr ($reason)" "DEBUG"
+    # Check if already completed (resumability)
+    if ($state.CompletedDates -contains $dateStr) {
+        Write-Host "  Skipping $dateStr (already completed)" -ForegroundColor DarkGray
         $currentDate = $currentDate.AddDays(1)
         continue
     }
-
-    # Determine commit count for this day (triangular distribution)
-    $numCommits = Get-TriangularRandom -Min $MIN_COMMITS -Max $MAX_COMMITS -Mode $DIST_MODE
-    # Cap remaining to not exceed total
-    $remaining = $TOTAL_CAP - $script:totalNewCommits
-    if ($numCommits -gt $remaining) { $numCommits = $remaining }
-    if ($numCommits -le 0) { break }
-
-    $isToday = ($currentDate.Date -eq $END_DATE.Date)
     
-    # Generate strictly increasing timestamps for this day
-    $dayTimestamps = @()
-    for ($i = 0; $i -lt $numCommits; $i++) {
-        $ts = Get-RandomTimeInRange -Date $currentDate -MinHour $WORK_HOURS_START -MaxHour $WORK_HOURS_END
-        # If today, ensure timestamp is before now
-        if ($isToday -and $ts -gt $now) {
-            $attempts = 0
-            do {
-                $ts = Get-RandomTimeInRange -Date $currentDate -MinHour $WORK_HOURS_START -MaxHour $WORK_HOURS_END
-                $attempts++
-            } while ($ts -gt $now -and $attempts -lt 100)
-            if ($ts -gt $now) {
-                $ts = $now.AddMinutes(-($script:rnd.Next(1, 60)))
-            }
-        }
-        $dayTimestamps += $ts
+    # Check if workday
+    if (-not (Test-IsWorkDay -Date $currentDate)) {
+        $skippedDays++
+        $reason = if (Test-IsWeekend -Date $currentDate) { "weekend" } 
+                  elseif (Test-IsHoliday -Date $currentDate) { "holiday" }
+                  else { "sparse skip" }
+        Write-Host "  Skipping $dateStr ($reason)" -ForegroundColor Gray
+        $currentDate = $currentDate.AddDays(1)
+        continue
     }
     
-    # Sort timestamps within the day (strictly increasing)
-    $dayTimestamps = $dayTimestamps | Sort-Object
+    # Check if we've hit the total cap
+    if ($cumulativeCommits -ge $TOTAL_CAP) {
+        Write-Host "  Reached total cap of $TOTAL_CAP commits" -ForegroundColor Yellow
+        break
+    }
+    
+    # Generate commit count for this day
+    $numCommits = Get-TriangularRandom -Min $MIN_COMMITS -Max $MAX_COMMITS -Mode $DIST_MODE
+    
+    # Generate strictly increasing timestamps for this day
+    try {
+        $dayTimestamps = Generate-Timestamps -Date $currentDate -Count $numCommits -UsedTimestamps $usedTimestamps -Now $today
+    } catch {
+        Write-Error "Failed to generate timestamps for $dateStr: $_"
+        $currentDate = $currentDate.AddDays(1)
+        continue
+    }
+    
+    # Add to used timestamps
+    foreach ($ts in $dayTimestamps) {
+        $usedTimestamps += $ts
+    }
+    
+    processedDays++
     
     # Create plan entries
     foreach ($ts in $dayTimestamps) {
-        $script:globalCounter++
-        $script:totalNewCommits++
-        $msgIndex = ($script:globalCounter - 1) % $COMMIT_MESSAGES.Count
-        $fileIndex = ($script:globalCounter - 1) % $TARGET_FILES.Count
+        if ($cumulativeCommits -ge $TOTAL_CAP) {
+            break
+        }
+        
+        $globalCounter++
+        $cumulativeCommits++
+        $totalNewCommits++
+        $commitCount++
+        
+        # Select message template (project-specific)
+        $messageTemplates = @(
+            "fix: correct win-check for diagonal case",
+            "style: adjust board grid gap",
+            "refactor: extract checkWinner() helper",
+            "docs: update README usage",
+            "chore: minor cleanup",
+            "feat: add keyboard navigation",
+            "fix: handle draw detection edge case",
+            "style: improve button hover states",
+            "refactor: simplify game loop",
+            "docs: add contribution guidelines",
+            "chore: update dependencies",
+            "fix: prevent double-click on cells",
+            "style: dark mode tweaks",
+            "refactor: use const for board size",
+            "test: add win condition tests",
+            "fix: resolve tie detection bug",
+            "style: standardize spacing in app.js",
+            "refactor: extract board renderer",
+            "docs: clarify game rules in README",
+            "chore: remove unused CSS variables"
+        )
+        
+        $template = $messageTemplates[($globalCounter % $messageTemplates.Count)]
+        $targetFiles = @($ACTIVITY_LOG, "styles.css", "index.html", "app.js")
+        $targetFile = $targetFiles[$globalCounter % $targetFiles.Count]
+        
+        $gitDate = Format-GitDate $ts
         
         $commitPlan += [PSCustomObject]@{
-            Counter      = $script:globalCounter
-            Date         = $currentDate.Date
-            Timestamp    = $ts
-            GitDate      = Format-GitDate $ts
-            Message      = $COMMIT_MESSAGES[$msgIndex]
-            TargetFile   = $TARGET_FILES[$fileIndex]
+            Counter    = $globalCounter
+            Date       = $currentDate.Date
+            Timestamp  = $ts
+            GitDate    = $gitDate
+            Message    = $template
+            TargetFile = $targetFile
         }
     }
     
-    # Mark date as planned (will be added to state after execution)
-    $state.completed_dates += $dateStr
-    Save-State $state
+    # Write progress
+    if ($processedDays % 5 -eq 0 -or $processedDays -eq 1) {
+        Write-Host "  Day $processedDays: $dateStr - $numCommits commits (total: $cumulativeCommits/$TOTAL_CAP)" -ForegroundColor Gray
+    }
     
     $currentDate = $currentDate.AddDays(1)
 }
 
-$totalPlanned = $commitPlan.Count
-$planDays = $commitPlan | Group-Object Date | Measure-Object | Select-Object -ExpandProperty Count
-$avgPerDay = if ($planDays -gt 0) { [math]::Round($totalPlanned / $planDays, 1) } else { 0 }
+Write-Host ""
+Write-Host "==================================================" -ForegroundColor Cyan
+Write-Host "PHASE 2b: Committing changes..." -ForegroundColor Cyan
+Write-Host "==================================================" -ForegroundColor Cyan
+Write-Host ""
 
-Write-Log "Plan generated: $totalPlanned commits over $planDays work days" "INFO"
-Write-Log "  Average commits/day: $avgPerDay" "INFO"
-if ($totalPlanned -gt 0) {
-    $minDay = ($commitPlan | Group-Object Date | Measure-Object -Property Count -Minimum).Minimum
-    $maxDay = ($commitPlan | Group-Object Date | Measure-Object -Property Count -Maximum).Maximum
-    Write-Log "  Min per day: $minDay" "INFO"
-    Write-Log "  Max per day: $maxDay" "INFO"
-}
-Write-Log ""
-
-# Dry run output
-if ($DRY_RUN) {
-    Write-Log "================ DRY RUN - PLAN SUMMARY ================" "INFO"
-    $commitPlan | Group-Object Date | ForEach-Object {
-        Write-Log "  $($_.Name): $($_.Count) commits" "INFO"
-    }
-    Write-Log "========================================================" "INFO"
-    Write-Log "Dry run complete. No commits created. Set \$DRY_RUN = \$false to execute." "INFO"
-    exit 0
-}
-
-# Confirm before proceeding
-Write-Log "Ready to execute $totalPlanned commits across $planDays work days." "WARN"
-Write-Log "Starting in 3 seconds... (Ctrl+C to cancel)" "WARN"
-Start-Sleep -Seconds 3
-
-# --------------------------------------------------------------------------
-# PHASE 2: EXECUTE COMMITS
-# --------------------------------------------------------------------------
-Write-Log "" "INFO"
-Write-Log "Phase 2: Executing commits..." "INFO"
-
-$commitCount = 0
-$batchCommits = 0
-
+# Now actually create the commits
 foreach ($commit in $commitPlan) {
-    $commitCount++
-    $batchCommits++
-    
     # Write the change
-    Write-ActivityEntry -Counter $commit.Counter -CommitDate $commit.Timestamp -File $commit.TargetFile
+    Write-ActivityLogEntry -Counter $commit.Counter -CommitDate $commit.Timestamp -File $commit.TargetFile -MessagePrefix $commit.Message
     
     # Commit with backdated timestamps
-    try {
-        Invoke-GitCommit -Message $commit.Message -GitDate $commit.GitDate
-    } catch {
-        Write-Log "Commit failed: $_" "ERROR"
-        exit 1
-    }
+    Invoke-Commit -Message $commit.Message -GitDate $commit.GitDate
     
-    # Progress logging
-    if ($commitCount % 50 -eq 0 -or $commitCount -eq $totalPlanned) {
-        Write-Log "  Committed $commitCount/$totalPlanned (latest: $($commit.Timestamp.ToString('yyyy-MM-dd HH:mm')))" "INFO"
+    # Progress
+    if ($commitCount % 50 -eq 0 -or $commitCount -eq $commitPlan.Count) {
+        Write-Host "  Committed $commitCount/$commitPlan.Count (latest: $($commit.Timestamp.ToString('yyyy-MM-dd HH:mm')))" -ForegroundColor Gray
+        Write-Log "Committed $commitCount: $($commit.Timestamp.ToString('yyyy-MM-dd HH:mm')) - $($commit.Message)"
     }
     
     # Push in batches
-    if ($batchCommits -ge $BATCH_SIZE -or $commitCount -eq $totalPlanned) {
-        $script:pushCount++
-        Write-Log "  Pushing batch $($script:pushCount) ($commitCount commits total)..." "INFO"
-        $success = Invoke-GitPush
+    if ($commitCount % $BATCH_SIZE -eq 0 -or $commitCount -eq $commitPlan.Count) {
+        $pushCount++
+        Write-Host "  Pushing batch $pushCount ($commitCount commits total)..." -ForegroundColor Cyan
+        Write-Log "Pushing batch $pushCount"
+        $success = Invoke-Push
         if (-not $success) {
-            $script:failedPushes++
-            Write-Log "Failed to push batch $($script:pushCount) after retries" "ERROR"
+            $failedPushes++
+            Write-Error "Failed to push batch $pushCount after retries"
+            Write-Log "FAILED: Push batch $pushCount"
+        } else {
+            Write-Log "SUCCESS: Push batch $pushCount"
         }
-        $batchCommits = 0
-        # Update state after each successful batch
-        Save-State $state
     }
 }
 
-# --------------------------------------------------------------------------
-# PHASE 3: VERIFICATION
-# --------------------------------------------------------------------------
-Write-Log "" "INFO"
-Write-Log "Phase 3: Verification..." "INFO"
+# Save state for resumability
+$state.CompletedDates += $commitPlan | ForEach-Object { $_.Date.ToString("yyyy-MM-dd") }
+$state.TotalCommits = $cumulativeCommits
+$state.LastCounter = $globalCounter
+Save-State $state
+Write-Log "State saved: $($state.CompletedDates.Count) dates completed, $cumulativeCommits total commits"
 
-Write-Log "" "INFO"
-Write-Log "--- Commits per day (new commits only) ---" "INFO"
-$dailyCounts = git log --since="$($START_DATE.ToString('yyyy-MM-dd'))" --format='%ad' --date=short | Sort-Object | Group-Object | ForEach-Object {
+# ============================================================================
+# PHASE 3: VERIFICATION
+# ============================================================================
+
+Write-Host ""
+Write-Host "==================================================" -ForegroundColor Cyan
+Write-Host "PHASE 3: Verification..." -ForegroundColor Cyan
+Write-Host "==================================================" -ForegroundColor Cyan
+Write-Host ""
+
+Write-Host ""
+Write-Host "--- Commits per day (sample) ---" -ForegroundColor Cyan
+$dailyCounts = git log --format='%ad' --date=short | Sort-Object | Group-Object | ForEach-Object {
     [PSCustomObject]@{Date = $_.Name; Count = $_.Count}
 }
-$dailyCounts | Format-Table -AutoSize | Out-String | Write-Log
+$dailyCounts | Sort-Object Date | Select-Object -First 10 | Format-Table -AutoSize
+Write-Host "..."
+$dailyCounts | Sort-Object Date | Select-Object -Last 10 | Format-Table -AutoSize
 
-Write-Log "" "INFO"
-Write-Log "--- Author/Committer date verification (first 10) ---" "INFO"
-git log --format='%ad %cd %ae' --date=iso | Select-Object -First 10 | ForEach-Object { Write-Log "  $_" "INFO" }
+Write-Host ""
+Write-Host "--- Author/Committer date verification (first 5) ---" -ForegroundColor Cyan
+git log --format='%ad %cd %ae' --date=iso | Select-Object -First 5 | ForEach-Object {
+    Write-Host "  $_"
+}
 
-Write-Log "" "INFO"
-Write-Log "--- Summary ---" "INFO"
-$totalCommitsNow = (git rev-list --count HEAD).Trim()
+Write-Host ""
+Write-Host "--- Holiday exclusion check ---" -ForegroundColor Cyan
+$holidayViolations = @()
+ foreach ($holiday in $HOLIDAYS) {
+     $hDate = $holiday.ToString("yyyy-MM-dd")
+     $count = git log --format='%ad' --date=short | Select-String -Pattern $hDate | Measure-Object | Select-Object -ExpandProperty Count
+     if ($count -gt 0) {
+         $holidayName = switch ($hDate) {
+             "2026-02-05" { "Kashmir Day" }
+             "2026-03-23" { "Pakistan Day / Eid-ul-Fitr" }
+             "2026-05-01" { "Labour Day" }
+             "2026-05-28" { "Youm-e-Takbeer / Eid-ul-Azha" }
+             "2026-08-14" { "Independence Day" }
+             "2026-11-09" { "Allama Iqbal Day" }
+             "2026-12-25" { "Quaid-e-Azam Day" }
+             "2026-12-26" { "Day after Christmas" }
+             "2026-03-20" { "Eid-ul-Fitr" }
+             "2026-03-21" { "Eid-ul-Fitr" }
+             "2026-03-22" { "Eid-ul-Fitr" }
+             "2026-05-27" { "Eid-ul-Azha" }
+             "2026-05-29" { "Eid-ul-Azha" }
+             "2026-06-24" { "Ashura" }
+             "2026-06-25" { "Ashura" }
+             "2026-08-25" { "Eid Milad-un-Nabi" }
+             default { "Unknown" }
+         }
+         $holidayViolations += "$hDate ($holidayName): $count commits"
+         Write-Host "  WARNING: $hDate ($holidayName) has $count commits!" -ForegroundColor Red
+     }
+ }
+
+if ($holidayViolations.Count -eq 0) {
+    Write-Host "  All holidays properly excluded!" -ForegroundColor Green
+} else {
+    Write-Host "  Found $($holidayViolations.Count) holiday violations" -ForegroundColor Red
+}
+
+Write-Host ""
+Write-Host "--- Weekend exclusion check ---" -ForegroundColor Cyan
+$weekendCommits = git log --format='%ad' --date=short | ForEach-Object {
+    $date = [DateTime]::ParseExact($_, "yyyy-MM-dd", $null)
+    if ($date.DayOfWeek -eq [DayOfWeek]::Saturday -or $date.DayOfWeek -eq [DayOfWeek]::Sunday) {
+        $_
+    }
+} | Group-Object | Measure-Object | Select-Object -ExpandProperty Count
+
+if ($weekendCommits -eq 0) {
+    Write-Host "  No commits on weekends!" -ForegroundColor Green
+} else {
+    Write-Host "  WARNING: Found commits on weekends!" -ForegroundColor Yellow
+}
+
+Write-Host ""
+Write-Host "--- Summary ---" -ForegroundColor Cyan
+
+$totalCommitsCreated = (git rev-list --count HEAD).Trim()
 $firstCommitDate = git log --reverse --format='%ad' --date=short | Select-Object -First 1
 $lastCommitDate = git log --format='%ad' --date=short | Select-Object -First 1
 $distinctDays = $dailyCounts.Count
 $minPerDay = if ($dailyCounts.Count -gt 0) { ($dailyCounts | Measure-Object -Property Count -Minimum).Minimum } else { 0 }
 $maxPerDay = if ($dailyCounts.Count -gt 0) { ($dailyCounts | Measure-Object -Property Count -Maximum).Maximum } else { 0 }
 $authorEmail = (git log -1 --format='%ae').Trim()
+$workdayDays = ($dailyCounts | Where-Object { 
+    $d = [DateTime]::ParseExact($_.Date, "yyyy-MM-dd", $null)
+    $d.DayOfWeek -ne [DayOfWeek]::Saturday -and $d.DayOfWeek -ne [DayOfWeek]::Sunday
+} | Measure-Object | Select-Object -ExpandProperty Count)
 
-Write-Log "Total commits in repo (incl. original): $totalCommitsNow" "INFO"
-Write-Log "New commits created this run: $totalPlanned" "INFO"
-Write-Log "First commit date: $firstCommitDate" "INFO"
-Write-Log "Last commit date: $lastCommitDate" "INFO"
-Write-Log "Distinct days with commits: $distinctDays" "INFO"
-Write-Log "Min commits/day: $minPerDay" "INFO"
-Write-Log "Max commits/day: $maxPerDay" "INFO"
-Write-Log "Author email used: $authorEmail" "INFO"
-Write-Log "Branch pushed to: $BRANCH" "INFO"
-Write-Log "Push batches: $($script:pushCount)" "INFO"
-Write-Log "Failed pushes: $($script:failedPushes)" "INFO"
-Write-Log "Elapsed time: $((Get-Date) - $script:startTime)" "INFO"
+Write-Host "Total commits: $totalCommitsCreated" -ForegroundColor White
+Write-Host "New commits created: $totalNewCommits" -ForegroundColor Yellow
+Write-Host "First commit date: $firstCommitDate" -ForegroundColor White
+Write-Host "Last commit date: $lastCommitDate" -ForegroundColor White
+Write-Host "Distinct days with commits: $distinctDays" -ForegroundColor White
+Write-Host "Weekday days with commits: $workdayDays" -ForegroundColor Green
+Write-Host "Min commits/day: $minPerDay" -ForegroundColor White
+Write-Host "Max commits/day: $maxPerDay" -ForegroundColor White
+Write-Host "Author email used: $authorEmail" -ForegroundColor Yellow
+Write-Host "Branch pushed to: $BRANCH" -ForegroundColor White
+Write-Host "Push batches: $pushCount" -ForegroundColor White
+Write-Host "Failed pushes: $failedPushes" -ForegroundColor $(if ($failedPushes -gt 0) { 'Red' } else { 'Green' })
+Write-Host "Backup tag: $backupTag" -ForegroundColor Gray
+Write-Host "State file: $STATE_FILE" -ForegroundColor Gray
 
-# Check for gaps on work days
-$expectedWorkDays = @()
-$d = $START_DATE
-while ($d -le $END_DATE) {
-    if (-not (Is-Weekend $d) -and -not (Is-Holiday $d)) {
-        # Note: sparse skips are random, so we don't flag them as gaps
-        $expectedWorkDays += $d.ToString("yyyy-MM-dd")
-    }
-    $d = $d.AddDays(1)
-}
-$actualDates = $dailyCounts | ForEach-Object { $_.Date }
-$missingWorkDays = $expectedWorkDays | Where-Object { $_ -notin $actualDates -and $state.completed_dates -notcontains $_ }
-if ($missingWorkDays.Count -gt 0) {
-    Write-Log "MISSING WORK DAYS (unexpected gaps): $($missingWorkDays.Count)" "WARN"
-    $missingWorkDays | ForEach-Object { Write-Log "  $_" "WARN" }
-} else {
-    Write-Log "All expected work days have commits (excluding sparse skips)!" "SUCCESS"
-}
-
-# Verify excluded dates have zero commits
-Write-Log "" "INFO"
-Write-Log "--- Verifying excluded dates have ZERO commits ---" "INFO"
-$excludedWithCommits = @()
-foreach ($holiday in $HOLIDAYS_2026) {
-    $hStr = $holiday.ToString("yyyy-MM-dd")
-    $count = ($dailyCounts | Where-Object { $_.Date -eq $hStr } | Measure-Object -Property Count -Sum).Sum
-    if ($count -gt 0) {
-        $excludedWithCommits += "$hStr ($count commits)"
-    }
-}
-if ($excludedWithCommits.Count -gt 0) {
-    Write-Log "WARNING: Excluded dates with commits:" "ERROR"
-    $excludedWithCommits | ForEach-Object { Write-Log "  $_" "ERROR" }
-} else {
-    Write-Log "All excluded dates correctly have ZERO commits!" "SUCCESS"
-}
-
-Write-Log "" "INFO"
-Write-Log "==========================================" "INFO"
-Write-Log "BACKFILL COMPLETE" "INFO"
-Write-Log "==========================================" "INFO"
-Write-Log "Check the contribution graph at:" "INFO"
-Write-Log "https://github.com/farmanullah1/Tic-Tac-Toe-HTML-CSS-JS/graphs/contributions" "INFO"
-Write-Log "Note: Heatmap may take a few minutes to refresh." "INFO"
-Write-Log "Log file: $LOG_FILE" "INFO"
-Write-Log "State file: $STATE_FILE (for resumability)" "INFO"
+Write-Host ""
+Write-Host "==================================================" -ForegroundColor Cyan
+Write-Host "BACKFILL COMPLETE" -ForegroundColor Cyan
+Write-Host "==================================================" -ForegroundColor Cyan
+Write-Host ""
+Write-Host "Check the contribution graph at:" -ForegroundColor Yellow
+Write-Host "https://github.com/farmanullah1/Tic-Tac-Toe-HTML-CSS-JS/graphs/contributions" -ForegroundColor Yellow
+Write-Host ""
+Write-Host "Note: Heatmap may take 5-15 minutes to refresh after push." -ForegroundColor Gray
+Write-Host ""
+Write-Log "=== BACKFILL COMPLETED ==="
+Write-Log "Total commits: $totalCommitsCreated"
+Write-Log "New commits: $totalNewCommits"
+Write-Log "Holiday violations: $($holidayViolations.Count)"
+Write-Log "Weekend commits: $weekendCommits"
