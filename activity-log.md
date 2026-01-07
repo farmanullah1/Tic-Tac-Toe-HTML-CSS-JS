@@ -849,3 +849,4 @@
 - 2026-01-23 15:55 - style: standardize spacing in app.js #296
 - 2026-01-07 11:14 - style: standardize spacing in app.js #96
 - 2026-01-23 17:33 - fix: correct win-check for diagonal case #300
+- 2026-01-07 16:58 - fix: correct win-check for diagonal case #100
