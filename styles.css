@@ -1999,3 +1999,5 @@ h1 {
 /* docs: add contribution guidelines #89 - 2026-01-07 */
 
 /* style: adjust board grid gap #441 - 2026-02-16 */
+
+/* refactor: use const for board size #93 - 2026-01-07 */
