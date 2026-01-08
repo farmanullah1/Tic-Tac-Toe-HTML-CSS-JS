@@ -677,3 +677,5 @@ resetBtn.addEventListener("click", resetGame);
 // docs: update README usage #123 - 2026-01-08
 
 // chore: remove unused CSS variables #479 - 2026-02-18
+
+// style: improve button hover states #127 - 2026-01-08
