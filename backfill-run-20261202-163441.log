@@ -407,3 +407,6 @@
 [2026-12-02 16:42:56] Committed 3000: 2026-01-09 16:41 - refactor: extract board renderer
 [2026-12-02 16:42:56] Pushing batch 137
 [2026-12-02 16:42:59] SUCCESS: Push batch 137
+[2026-12-02 16:43:00] Committed 3000: 2026-01-09 16:51 - docs: clarify game rules in README
+[2026-12-02 16:43:00] Pushing batch 138
+[2026-12-02 16:43:03] SUCCESS: Push batch 138
