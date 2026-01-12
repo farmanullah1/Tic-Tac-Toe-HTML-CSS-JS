@@ -768,3 +768,4 @@
 - 2026-01-06 12:49 - refactor: simplify game loop #88
 - 2026-01-12 15:19 - refactor: simplify game loop #148
 - 2026-01-06 17:09 - style: dark mode tweaks #92
+- 2026-01-12 16:55 - style: dark mode tweaks #152
