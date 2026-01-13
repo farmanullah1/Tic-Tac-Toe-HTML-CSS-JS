@@ -2211,3 +2211,5 @@ h1 {
 /* refactor: use const for board size #153 - 2026-01-12 */
 
 /* refactor: use const for board size #653 - 2026-03-11 */
+
+/* refactor: extract board renderer #157 - 2026-01-13 */
