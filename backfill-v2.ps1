@@ -142,7 +142,7 @@ function Get-TriangularRandom {
     $u = $random.NextDouble()
     $c = ($Mode - $Min) / ($Max - $Min)
     
-    if ($u < $c) {
+    if ($u -lt $c) {
         $result = $Min + [Math]::Sqrt($u * ($Max - $Min) * ($Mode - $Min))
     } else {
         $result = $Max - [Math]::Sqrt((1 - $u) * ($Max - $Min) * ($Max - $Mode))
@@ -429,7 +429,7 @@ while ($currentDate -le $endDate -and $cumulativeCommits -lt $TOTAL_CAP) {
     try {
         $dayTimestamps = Generate-Timestamps -Date $currentDate -Count $numCommits -UsedTimestamps $usedTimestamps -Now $today
     } catch {
-        Write-Error "Failed to generate timestamps for $dateStr: $_"
+        Write-Error ("Failed to generate timestamps for {0}: {1}" -f $dateStr, $_)
         $currentDate = $currentDate.AddDays(1)
         continue
     }
@@ -494,7 +494,7 @@ while ($currentDate -le $endDate -and $cumulativeCommits -lt $TOTAL_CAP) {
     
     # Write progress
     if ($processedDays % 5 -eq 0 -or $processedDays -eq 1) {
-        Write-Host "  Day $processedDays: $dateStr - $numCommits commits (total: $cumulativeCommits/$TOTAL_CAP)" -ForegroundColor Gray
+        Write-Host ("  Day {0}: {1} - {2} commits (total: {3}/{4})" -f $processedDays, $dateStr, $numCommits, $cumulativeCommits, $TOTAL_CAP) -ForegroundColor Gray
     }
     
     $currentDate = $currentDate.AddDays(1)
@@ -517,7 +517,7 @@ foreach ($commit in $commitPlan) {
     # Progress
     if ($commitCount % 50 -eq 0 -or $commitCount -eq $commitPlan.Count) {
         Write-Host "  Committed $commitCount/$commitPlan.Count (latest: $($commit.Timestamp.ToString('yyyy-MM-dd HH:mm')))" -ForegroundColor Gray
-        Write-Log "Committed $commitCount: $($commit.Timestamp.ToString('yyyy-MM-dd HH:mm')) - $($commit.Message)"
+        Write-Log ("Committed {0}: {1} - {2}" -f $commitCount, $commit.Timestamp.ToString('yyyy-MM-dd HH:mm'), $commit.Message)
     }
     
     # Push in batches
