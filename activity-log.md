@@ -1053,3 +1053,4 @@
 - 2026-01-16 10:53 - chore: minor cleanup #204
 - 2026-03-13 16:16 - fix: correct win-check for diagonal case #700
 - 2026-03-13 19:42 - chore: minor cleanup #704
+- 2026-01-16 18:19 - refactor: simplify game loop #208
