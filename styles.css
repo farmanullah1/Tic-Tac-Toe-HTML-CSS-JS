@@ -2887,3 +2887,5 @@ h1 {
 /* refactor: use const for board size #213 - 2026-01-20 */
 
 /* style: adjust board grid gap #1301 - 2026-05-14 */
+
+/* refactor: extract board renderer #217 - 2026-01-21 */
