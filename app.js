@@ -451,3 +451,5 @@ resetBtn.addEventListener("click", resetGame);
 // chore: remove unused CSS variables #259 - 2026-01-22
 
 // fix: prevent double-click on cells #51 - 2026-01-02
+
+// docs: update README usage #263 - 2026-01-22
