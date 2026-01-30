@@ -1891,3 +1891,5 @@ h1 {
 /* refactor: use const for board size #333 - 2026-01-28 */
 
 /* feat: add keyboard navigation #145 - 2026-01-12 */
+
+/* refactor: extract board renderer #337 - 2026-01-30 */
