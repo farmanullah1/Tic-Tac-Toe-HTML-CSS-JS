@@ -577,3 +577,5 @@ resetBtn.addEventListener("click", resetGame);
 // chore: remove unused CSS variables #379 - 2026-02-03
 
 // docs: update README usage #23 - 2025-12-30
+
+// docs: update README usage #383 - 2026-02-03
