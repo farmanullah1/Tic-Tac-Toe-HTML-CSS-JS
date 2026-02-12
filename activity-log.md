@@ -910,3 +910,4 @@
 - 2026-01-01 22:06 - fix: correct win-check for diagonal case #60
 - 2026-02-11 21:19 - style: standardize spacing in app.js #416
 - 2026-01-02 11:56 - chore: minor cleanup #64
+- 2026-02-12 11:38 - fix: correct win-check for diagonal case #420
