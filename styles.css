@@ -2007,3 +2007,5 @@ h1 {
 /* refactor: extract board renderer #97 - 2026-01-07 */
 
 /* docs: add contribution guidelines #449 - 2026-02-16 */
+
+/* refactor: use const for board size #453 - 2026-02-16 */
