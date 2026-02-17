@@ -936,3 +936,4 @@
 - 2026-01-08 12:28 - style: dark mode tweaks #112
 - 2026-02-17 20:05 - refactor: simplify game loop #468
 - 2026-01-08 15:14 - style: standardize spacing in app.js #116
+- 2026-02-17 22:46 - style: dark mode tweaks #472
