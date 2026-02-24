@@ -2073,3 +2073,7 @@ h1 {
 /* docs: add contribution guidelines #9 - 2025-12-29 */
 
 /* style: adjust board grid gap #521 - 2026-02-24 */
+
+/* refactor: use const for board size #13 - 2025-12-29 */
+
+/* feat: add keyboard navigation #525 - 2026-02-24 */
