@@ -719,3 +719,5 @@ resetBtn.addEventListener("click", resetGame);
 // docs: update README usage #523 - 2026-02-24
 
 // fix: resolve tie detection bug #15 - 2025-12-29
+
+// style: improve button hover states #527 - 2026-02-26
