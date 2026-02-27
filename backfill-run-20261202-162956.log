@@ -1639,3 +1639,6 @@
 [2026-12-02 17:08:12] Committed 3127: 2026-02-27 11:14 - style: improve button hover states
 [2026-12-02 17:08:12] Pushing batch 547
 [2026-12-02 17:08:16] SUCCESS: Push batch 547
+[2026-12-02 17:08:16] Committed 3127: 2026-02-27 11:31 - refactor: simplify game loop
+[2026-12-02 17:08:16] Pushing batch 548
+[2026-12-02 17:08:19] SUCCESS: Push batch 548
