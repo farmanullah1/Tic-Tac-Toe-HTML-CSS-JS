@@ -2123,3 +2123,5 @@ h1 {
 /* docs: add contribution guidelines #569 - 2026-03-03 */
 
 /* style: adjust board grid gap #61 - 2026-01-05 */
+
+/* refactor: use const for board size #573 - 2026-03-03 */
