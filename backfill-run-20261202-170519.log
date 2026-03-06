@@ -301,3 +301,5 @@
 [2026-12-02 17:12:21] Committed 3137: 2026-01-08 13:31 - fix: correct win-check for diagonal case
 [2026-12-02 17:12:21] Pushing batch 100
 [2026-12-02 17:12:24] SUCCESS: Push batch 100
+[2026-12-02 17:12:25] Committed 3137: 2026-01-08 14:11 - style: adjust board grid gap
+[2026-12-02 17:12:25] Pushing batch 101
