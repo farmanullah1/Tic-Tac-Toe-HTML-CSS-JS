@@ -272,3 +272,9 @@
 [2026-12-02 17:28:11] Committed 3249: 2026-01-09 11:24 - chore: update dependencies
 [2026-12-02 17:28:11] Pushing batch 90
 [2026-12-02 17:28:14] SUCCESS: Push batch 90
+[2026-12-02 17:28:14] Committed 3249: 2026-01-09 11:25 - fix: prevent double-click on cells
+[2026-12-02 17:28:14] Pushing batch 91
+[2026-12-02 17:28:18] SUCCESS: Push batch 91
+[2026-12-02 17:28:18] Committed 3249: 2026-01-09 11:48 - style: dark mode tweaks
+[2026-12-02 17:28:18] Pushing batch 92
+[2026-12-02 17:28:20] SUCCESS: Push batch 92
