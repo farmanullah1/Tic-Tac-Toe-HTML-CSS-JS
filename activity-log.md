@@ -1182,3 +1182,4 @@
 - 2025-12-31 21:30 - chore: minor cleanup #44
 - 2026-04-09 13:34 - style: dark mode tweaks #952
 - 2026-01-01 09:23 - refactor: simplify game loop #48
+- 2026-04-09 17:17 - style: standardize spacing in app.js #956
