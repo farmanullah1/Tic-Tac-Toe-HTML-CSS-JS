@@ -1205,3 +1205,4 @@
 - 2026-04-13 16:56 - style: dark mode tweaks #992
 - 2026-04-13 19:02 - style: standardize spacing in app.js #996
 - 2026-01-05 11:58 - style: standardize spacing in app.js #96
+- 2026-04-13 20:36 - fix: correct win-check for diagonal case #1000
