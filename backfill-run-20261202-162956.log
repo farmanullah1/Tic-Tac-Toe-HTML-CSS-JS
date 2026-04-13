@@ -2972,3 +2972,6 @@
 [2026-12-02 17:43:00] Committed 3127: 2026-04-13 16:56 - style: dark mode tweaks
 [2026-12-02 17:43:00] Pushing batch 992
 [2026-12-02 17:43:04] SUCCESS: Push batch 992
+[2026-12-02 17:43:05] Committed 3127: 2026-04-13 17:01 - refactor: use const for board size
+[2026-12-02 17:43:05] Pushing batch 993
+[2026-12-02 17:43:08] SUCCESS: Push batch 993
