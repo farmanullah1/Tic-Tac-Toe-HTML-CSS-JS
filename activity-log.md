@@ -1220,3 +1220,4 @@
 - 2026-04-15 11:52 - chore: minor cleanup #1024
 - 2026-01-06 14:05 - chore: minor cleanup #124
 - 2026-01-06 16:27 - refactor: simplify game loop #128
+- 2026-04-15 13:20 - refactor: simplify game loop #1028
