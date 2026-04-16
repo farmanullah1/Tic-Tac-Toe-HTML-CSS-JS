@@ -472,3 +472,8 @@
 [2026-12-02 17:47:20] Committed 3062: 2026-01-07 21:24 - refactor: extract board renderer
 [2026-12-02 17:47:20] Pushing batch 157
 [2026-12-02 17:47:23] SUCCESS: Push batch 157
+[2026-12-02 17:47:23] Committed 3062: 2026-01-07 21:30 - docs: clarify game rules in README
+[2026-12-02 17:47:23] Pushing batch 158
+[2026-12-02 17:47:27] SUCCESS: Push batch 158
+[2026-12-02 17:47:27] Committed 3062: 2026-01-07 22:00 - chore: remove unused CSS variables
+[2026-12-02 17:47:27] Pushing batch 159
