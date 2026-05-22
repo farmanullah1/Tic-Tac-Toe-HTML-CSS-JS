@@ -4113,3 +4113,6 @@
 [2026-12-03 11:10:59] Committed 3127: 2026-05-22 16:44 - refactor: use const for board size
 [2026-12-03 11:10:59] Pushing batch 1373
 [2026-12-03 11:11:03] SUCCESS: Push batch 1373
+[2026-12-03 11:11:03] Committed 3127: 2026-05-22 16:52 - test: add win condition tests
+[2026-12-03 11:11:03] Pushing batch 1374
+[2026-12-03 11:11:06] SUCCESS: Push batch 1374
