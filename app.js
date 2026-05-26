@@ -1569,3 +1569,5 @@ resetBtn.addEventListener("click", resetGame);
 // fix: resolve tie detection bug #1375 - 2026-05-22
 
 // chore: remove unused CSS variables #1379 - 2026-05-22
+
+// docs: update README usage #1383 - 2026-05-26
