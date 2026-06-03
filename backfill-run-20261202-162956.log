@@ -4260,3 +4260,6 @@
 [2026-12-03 11:14:07] Committed 3127: 2026-06-03 12:39 - refactor: extract checkWinner() helper
 [2026-12-03 11:14:07] Pushing batch 1422
 [2026-12-03 11:14:10] SUCCESS: Push batch 1422
+[2026-12-03 11:14:10] Committed 3127: 2026-06-03 15:42 - docs: update README usage
+[2026-12-03 11:14:10] Pushing batch 1423
+[2026-12-03 11:14:14] SUCCESS: Push batch 1423
