@@ -1411,3 +1411,4 @@
 - 2026-06-10 10:22 - fix: correct win-check for diagonal case #1480
 - 2026-06-10 14:21 - chore: minor cleanup #1484
 - 2026-06-10 15:49 - refactor: simplify game loop #1488
+- 2026-06-10 19:45 - style: dark mode tweaks #1492
