@@ -1409,3 +1409,4 @@
 - 2026-06-09 15:27 - style: dark mode tweaks #1472
 - 2026-06-09 18:40 - style: standardize spacing in app.js #1476
 - 2026-06-10 10:22 - fix: correct win-check for diagonal case #1480
+- 2026-06-10 14:21 - chore: minor cleanup #1484
