@@ -5544,3 +5544,6 @@
 [2026-12-03 11:41:37] Committed 3127: 2026-07-24 21:23 - chore: update dependencies
 [2026-12-03 11:41:37] Pushing batch 1850
 [2026-12-03 11:41:40] SUCCESS: Push batch 1850
+[2026-12-03 11:41:40] Committed 3127: 2026-07-24 22:46 - fix: prevent double-click on cells
+[2026-12-03 11:41:40] Pushing batch 1851
+[2026-12-03 11:41:43] SUCCESS: Push batch 1851
