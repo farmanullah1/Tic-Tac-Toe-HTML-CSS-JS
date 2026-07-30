@@ -5682,3 +5682,6 @@
 [2026-12-03 11:44:20] Committed 3127: 2026-07-30 17:11 - style: standardize spacing in app.js
 [2026-12-03 11:44:20] Pushing batch 1896
 [2026-12-03 11:44:23] SUCCESS: Push batch 1896
+[2026-12-03 11:44:23] Committed 3127: 2026-07-30 18:00 - refactor: extract board renderer
+[2026-12-03 11:44:23] Pushing batch 1897
+[2026-12-03 11:44:26] SUCCESS: Push batch 1897
