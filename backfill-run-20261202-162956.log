@@ -6216,3 +6216,6 @@
 [2026-12-03 11:57:28] Committed 3127: 2026-08-17 20:47 - test: add win condition tests
 [2026-12-03 11:57:28] Pushing batch 2074
 [2026-12-03 11:57:34] SUCCESS: Push batch 2074
+[2026-12-03 11:57:37] Committed 3127: 2026-08-17 21:37 - fix: resolve tie detection bug
+[2026-12-03 11:57:37] Pushing batch 2075
+[2026-12-03 11:57:40] SUCCESS: Push batch 2075
