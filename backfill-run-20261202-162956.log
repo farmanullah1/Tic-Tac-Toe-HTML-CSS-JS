@@ -6231,3 +6231,6 @@
 [2026-12-03 11:57:54] Committed 3127: 2026-08-18 12:13 - chore: remove unused CSS variables
 [2026-12-03 11:57:54] Pushing batch 2079
 [2026-12-03 11:57:57] SUCCESS: Push batch 2079
+[2026-12-03 11:57:58] Committed 3127: 2026-08-18 12:58 - fix: correct win-check for diagonal case
+[2026-12-03 11:57:58] Pushing batch 2080
+[2026-12-03 11:58:01] SUCCESS: Push batch 2080
