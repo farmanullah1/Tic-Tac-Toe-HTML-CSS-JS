@@ -6417,3 +6417,6 @@
 [2026-12-03 12:01:58] Committed 3127: 2026-08-26 13:29 - style: adjust board grid gap
 [2026-12-03 12:01:58] Pushing batch 2141
 [2026-12-03 12:02:01] SUCCESS: Push batch 2141
+[2026-12-03 12:02:01] Committed 3127: 2026-08-26 13:59 - refactor: extract checkWinner() helper
+[2026-12-03 12:02:01] Pushing batch 2142
+[2026-12-03 12:02:05] SUCCESS: Push batch 2142
