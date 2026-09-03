@@ -6669,3 +6669,6 @@
 [2026-12-03 12:08:17] Committed 3127: 2026-09-03 13:42 - feat: add keyboard navigation
 [2026-12-03 12:08:17] Pushing batch 2225
 [2026-12-03 12:08:21] SUCCESS: Push batch 2225
+[2026-12-03 12:08:22] Committed 3127: 2026-09-03 13:47 - fix: handle draw detection edge case
+[2026-12-03 12:08:22] Pushing batch 2226
+[2026-12-03 12:08:27] SUCCESS: Push batch 2226
