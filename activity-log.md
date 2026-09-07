@@ -1605,3 +1605,4 @@
 - 2026-09-04 20:51 - style: standardize spacing in app.js #2256
 - 2026-09-07 10:05 - fix: correct win-check for diagonal case #2260
 - 2026-09-07 11:27 - chore: minor cleanup #2264
+- 2026-09-07 15:05 - refactor: simplify game loop #2268
