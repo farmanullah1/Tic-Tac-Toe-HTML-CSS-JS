@@ -6972,3 +6972,6 @@
 [2026-12-03 12:16:12] Committed 3127: 2026-09-11 20:14 - fix: handle draw detection edge case
 [2026-12-03 12:16:12] Pushing batch 2326
 [2026-12-03 12:16:16] SUCCESS: Push batch 2326
+[2026-12-03 12:16:17] Committed 3127: 2026-09-11 20:27 - style: improve button hover states
+[2026-12-03 12:16:17] Pushing batch 2327
+[2026-12-03 12:16:21] SUCCESS: Push batch 2327
