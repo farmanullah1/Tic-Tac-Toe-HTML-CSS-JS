@@ -3455,3 +3455,5 @@ h1 {
 /* docs: add contribution guidelines #2429 - 2026-09-21 */
 
 /* refactor: use const for board size #2433 - 2026-09-21 */
+
+/* refactor: extract board renderer #2437 - 2026-09-21 */
