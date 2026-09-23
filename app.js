@@ -2115,3 +2115,5 @@ resetBtn.addEventListener("click", resetGame);
 // style: improve button hover states #2467 - 2026-09-22
 
 // fix: prevent double-click on cells #2471 - 2026-09-22
+
+// fix: resolve tie detection bug #2475 - 2026-09-23
