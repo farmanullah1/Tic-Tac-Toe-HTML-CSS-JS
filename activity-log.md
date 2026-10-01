@@ -1678,3 +1678,4 @@
 - 2026-10-01 11:33 - refactor: simplify game loop #2548
 - 2026-10-01 13:55 - style: dark mode tweaks #2552
 - 2026-10-01 16:34 - style: standardize spacing in app.js #2556
+- 2026-10-01 19:18 - fix: correct win-check for diagonal case #2560
