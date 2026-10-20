@@ -2247,3 +2247,5 @@ resetBtn.addEventListener("click", resetGame);
 // fix: prevent double-click on cells #2731 - 2026-10-20
 
 // fix: resolve tie detection bug #2735 - 2026-10-20
+
+// chore: remove unused CSS variables #2739 - 2026-10-20
